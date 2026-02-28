@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+
+# Node dependencies
+node_modules/
+
+# Build artifacts
+eva-event-signup/assets/dist/*.map
+eva-event-signup/eva-event-signup-*.zip
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE/editor
+.idea/
+.vscode/

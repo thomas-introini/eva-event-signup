@@ -1,0 +1,74 @@
+# Eva Event Signup Plugin
+
+Production-ready WordPress plugin that adds a clean event landing + signup form via shortcode.
+
+## Features
+
+- Shortcode: `[eva_event_signup]`
+- Server-side validation and sanitization
+- Capacity enforcement by total participants
+- Admin stop switch to pause submissions instantly
+- Newsletter opt-in checkbox (unchecked by default)
+- Brevo API integration (server-side only; API key never exposed)
+- Admin dashboard with totals, list table, CSV export, and delete-all action
+- Lightweight frontend assets loaded only when shortcode is rendered
+
+## Installation
+
+1. Copy `eva-event-signup` into `wp-content/plugins/`.
+2. Activate **Eva Event Signup** from WordPress admin.
+3. Go to **Tools > Eva Event** to configure settings.
+4. Add shortcode `[eva_event_signup]` to any page/post.
+
+## Configuration
+
+In **Tools > Eva Event**, configure:
+
+- Enable/disable submissions
+- Capacity (max total participants)
+- Max participants per submission
+- Event title + short description
+- Brevo API key
+- Brevo List ID
+- Double opt-in toggle
+
+You can also use the **Etichette frontend** tab to customize all main landing/form labels without editing code.
+
+Default event copy is configured for **Eva Caffè Roastery Open Day**.
+
+## Brevo Setup
+
+1. Create or identify the target list in Brevo.
+2. Generate an API key in Brevo account settings.
+3. Paste API key + list ID in plugin settings.
+4. Keep newsletter checkbox optional; event signup works without opt-in.
+
+### Double opt-in note
+
+Brevo double opt-in usually requires the dedicated confirmation endpoint and email template configuration. This plugin stores the toggle and currently uses the standard contact creation endpoint by default. The code logs a debug note when toggle is enabled and falls back gracefully.
+
+## GDPR note
+
+- Newsletter consent checkbox is **not pre-checked**.
+- Event signup is separate and does not require marketing consent.
+- Store and use submitted data according to your privacy policy and local requirements.
+
+## Build assets
+
+Run from plugin root:
+
+```bash
+./build.sh
+```
+
+This command:
+
+1. Installs dependencies if missing
+2. Builds/minifies frontend JS/CSS into `assets/dist`
+3. Creates `eva-event-signup-{version}.zip` for deployment
+
+## Shortcode
+
+```text
+[eva_event_signup]
+```

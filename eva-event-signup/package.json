@@ -1,0 +1,14 @@
+{
+  "name": "eva-event-signup",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Build tooling for Eva Event Signup plugin assets",
+  "scripts": {
+    "build:js": "esbuild assets/src/frontend.js --bundle --minify --outfile=assets/dist/frontend.js",
+    "build:css": "esbuild assets/src/frontend.css --bundle --minify --outfile=assets/dist/frontend.css",
+    "build": "npm run build:js && npm run build:css"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
