@@ -3,8 +3,8 @@
  * Plugin Name: Eva Event Signup
  * Plugin URI: https://example.com/
  * Description: Elegant landing page and signup flow for the Eva Caffe roastery event.
- * Version: 1.0.0
- * Author: Eva Caffe
+ * Version: 1.2.0
+ * Author: Thomas Introini
  * Text Domain: eva-event-signup
  * Domain Path: /languages
  * Requires at least: 6.0
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EVA_EVENT_SIGNUP_VERSION', '1.0.0' );
+define( 'EVA_EVENT_SIGNUP_VERSION', '1.2.0' );
 define( 'EVA_EVENT_SIGNUP_FILE', __FILE__ );
 define( 'EVA_EVENT_SIGNUP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'EVA_EVENT_SIGNUP_URL', plugin_dir_url( __FILE__ ) );

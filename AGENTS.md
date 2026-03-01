@@ -74,29 +74,54 @@ php -l includes/class-plugin.php && \
 php -l includes/class-admin.php
 ```
 
-## Tests: Current Status and Single-Test Guidance
+## Tests (PHPUnit + WP integration)
 
-- There is currently no committed PHPUnit or JS test suite.
-- No `composer.json`, `phpunit.xml`, or `tests/` directory exists today.
-- If you add tests, prefer PHPUnit for PHP logic and keep tests isolated from production WP data.
+Run test commands from repository root (`eva-event-signup-plugin/`).
 
-### Expected future single-test command patterns
-
-If PHPUnit is introduced, use one of these:
+### Install test dependencies
 
 ```bash
-vendor/bin/phpunit tests/SomeTest.php
-vendor/bin/phpunit --filter test_specific_behavior
+composer install
 ```
 
-If WP-CLI test scaffold is introduced:
+### Install WordPress test framework (first run)
 
 ```bash
-phpunit tests/test-some-feature.php
-phpunit --filter test_specific_behavior
+./tests/install-wp-tests.sh <db-name> <db-user> <db-pass> [db-host] [wp-version]
 ```
 
-For now, validation is primarily via `php -l` + manual WordPress smoke tests.
+Set `WP_TESTS_DIR` if needed when running tests.
+
+### Run all tests
+
+```bash
+vendor/bin/phpunit
+```
+
+### Run a single test file
+
+```bash
+vendor/bin/phpunit tests/integration/SignupEndpointTest.php
+```
+
+### Run a single test method
+
+```bash
+vendor/bin/phpunit --filter test_enforces_capacity_based_on_sum_of_participants
+```
+
+## Tests: Scope and Strategy
+
+- Prefer integration tests for WordPress-coupled behavior (REST, `$wpdb`, options, transients, `wp_mail`).
+- Keep helper function tests in same PHPUnit suite.
+- Mock external APIs (Brevo) via WordPress HTTP filters (`pre_http_request`).
+- Never call real third-party APIs during test runs.
+- Ensure each test cleans up plugin DB rows and temporary options/transients.
+
+## Production packaging and tests
+
+- Test dependencies/files must not ship in production zip bundles.
+- Current `build.sh` excludes `vendor/`, `tests/`, `composer.*`, and `phpunit.xml*` when packaging.
 
 ## Manual QA Checklist (Required Before Finalizing)
 

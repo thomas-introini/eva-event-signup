@@ -18,6 +18,7 @@ class EVA_Event_Admin {
 		add_action( 'admin_init', array( $this, 'handle_settings_save' ) );
 		add_action( 'admin_post_eva_event_export_csv', array( $this, 'handle_export_csv' ) );
 		add_action( 'admin_post_eva_event_delete_all', array( $this, 'handle_delete_all' ) );
+		add_action( 'admin_post_eva_event_delete_single', array( $this, 'handle_delete_single' ) );
 	}
 
 	public function register_menu() {
@@ -67,11 +68,19 @@ class EVA_Event_Admin {
 				$settings[ $label_key ] = isset( $submitted[ $label_key ] ) ? sanitize_text_field( $submitted[ $label_key ] ) : '';
 			}
 		} else {
+			$admin_notification_email_raw = isset( $submitted['admin_notification_email'] ) ? trim( (string) $submitted['admin_notification_email'] ) : '';
+			$admin_notification_email     = sanitize_email( $admin_notification_email_raw );
+			if ( '' !== $admin_notification_email_raw && ! is_email( $admin_notification_email ) ) {
+				add_settings_error( 'eva_event', 'invalid_email', __( 'Email notifiche admin non valida.', 'eva-event-signup' ), 'error' );
+				return;
+			}
+
 			$settings['submissions_enabled']             = isset( $submitted['submissions_enabled'] ) ? 1 : 0;
 			$settings['capacity_total']                  = max( 0, absint( $submitted['capacity_total'] ?? 0 ) );
 			$settings['max_participants_per_submission'] = max( 1, absint( $submitted['max_participants_per_submission'] ?? 1 ) );
 			$settings['event_title']                     = sanitize_text_field( $submitted['event_title'] ?? '' );
 			$settings['event_description']               = sanitize_textarea_field( $submitted['event_description'] ?? '' );
+			$settings['admin_notification_email']        = $admin_notification_email;
 			$settings['brevo_list_id']                   = absint( $submitted['brevo_list_id'] ?? 0 );
 			$settings['brevo_double_optin']              = isset( $submitted['brevo_double_optin'] ) ? 1 : 0;
 
@@ -104,6 +113,14 @@ class EVA_Event_Admin {
 			admin_url( 'admin-post.php?action=eva_event_export_csv' ),
 			'eva_event_export_csv'
 		);
+
+		if ( isset( $_GET['deleted_single'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			add_settings_error( 'eva_event', 'deleted_single', __( 'Iscrizione eliminata.', 'eva-event-signup' ), 'updated' );
+		}
+
+		if ( isset( $_GET['deleted'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			add_settings_error( 'eva_event', 'deleted_all', __( 'Tutte le iscrizioni sono state eliminate.', 'eva-event-signup' ), 'updated' );
+		}
 
 		settings_errors( 'eva_event' );
 		?>
@@ -174,6 +191,13 @@ class EVA_Event_Admin {
 						<tr>
 							<th scope="row"><label for="event_description"><?php echo esc_html__( 'Descrizione breve evento', 'eva-event-signup' ); ?></label></th>
 							<td><textarea id="event_description" name="event_description" rows="3" class="large-text"><?php echo esc_textarea( (string) $settings['event_description'] ); ?></textarea></td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="admin_notification_email"><?php echo esc_html__( 'Email notifiche admin', 'eva-event-signup' ); ?></label></th>
+							<td>
+								<input id="admin_notification_email" name="admin_notification_email" type="email" class="regular-text" value="<?php echo esc_attr( (string) $settings['admin_notification_email'] ); ?>" />
+								<p class="description"><?php echo esc_html__( 'Riceve una email ad ogni nuova iscrizione con dettaglio form e totali evento.', 'eva-event-signup' ); ?></p>
+							</td>
 						</tr>
 						<tr>
 							<th scope="row"><label for="brevo_api_key"><?php echo esc_html__( 'Chiave API Brevo', 'eva-event-signup' ); ?></label></th>
@@ -266,6 +290,31 @@ class EVA_Event_Admin {
 			array(
 				'page'    => 'eva-event-signup',
 				'deleted' => 1,
+			),
+			admin_url( 'tools.php' )
+		);
+
+		wp_safe_redirect( $redirect );
+		exit;
+	}
+
+	public function handle_delete_single() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Non autorizzato.', 'eva-event-signup' ) );
+		}
+
+		$id = isset( $_GET['id'] ) ? absint( wp_unslash( $_GET['id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( $id < 1 ) {
+			wp_die( esc_html__( 'ID iscrizione non valido.', 'eva-event-signup' ) );
+		}
+
+		check_admin_referer( 'eva_event_delete_single_' . $id );
+		$this->db->delete_signup( $id );
+
+		$redirect = add_query_arg(
+			array(
+				'page'           => 'eva-event-signup',
+				'deleted_single' => 1,
 			),
 			admin_url( 'tools.php' )
 		);
@@ -388,5 +437,24 @@ class EVA_Event_Signups_List_Table extends WP_List_Table {
 			default:
 				return '';
 		}
+	}
+
+	public function column_email( $item ) {
+		$id         = absint( $item['id'] );
+		$delete_url = wp_nonce_url(
+			admin_url( 'admin-post.php?action=eva_event_delete_single&id=' . $id ),
+			'eva_event_delete_single_' . $id
+		);
+
+		$actions = array(
+			'delete' => sprintf(
+				'<a href="%1$s" onclick="return confirm(\'%2$s\');">%3$s</a>',
+				esc_url( $delete_url ),
+				esc_js( __( 'Eliminare questa iscrizione?', 'eva-event-signup' ) ),
+				esc_html__( 'Elimina', 'eva-event-signup' )
+			),
+		);
+
+		return esc_html( (string) $item['email'] ) . $this->row_actions( $actions );
 	}
 }

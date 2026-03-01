@@ -161,6 +161,23 @@ class EVA_Event_DB {
 		$wpdb->query( 'DELETE FROM ' . self::table_name() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 	}
 
+	public function delete_signup( $id ) {
+		global $wpdb;
+
+		$id = absint( $id );
+		if ( $id < 1 ) {
+			return false;
+		}
+
+		$deleted = $wpdb->delete(
+			self::table_name(),
+			array( 'id' => $id ),
+			array( '%d' )
+		);
+
+		return false !== $deleted;
+	}
+
 	private function build_where( array $filters ) {
 		global $wpdb;
 

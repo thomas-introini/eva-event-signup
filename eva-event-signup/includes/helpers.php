@@ -13,12 +13,18 @@ function eva_event_api_key_option_key() {
 }
 
 function eva_event_default_settings() {
+	$admin_email = get_option( 'admin_email', '' );
+	if ( ! is_email( $admin_email ) ) {
+		$admin_email = '';
+	}
+
 	return array(
 		'submissions_enabled'             => 1,
 		'capacity_total'                  => 120,
 		'max_participants_per_submission' => 6,
 		'event_title'                     => 'Open Day Torrefazione Eva Caffe',
 		'event_description'               => 'Partecipa a una degustazione guidata gratuita, incontra il team della torrefazione e scopri il nostro nuovo profilo stagionale.',
+		'admin_notification_email'        => $admin_email,
 		'label_eyebrow'                   => 'Evento gratuito in torrefazione',
 		'label_location'                  => 'Luogo: Torrefazione Eva Caffe, Milano',
 		'label_duration'                  => 'Durata: 45 minuti di degustazione + Q&A',

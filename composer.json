@@ -1,0 +1,14 @@
+{
+  "name": "eva/event-signup-plugin-tests",
+  "description": "Development dependencies and test runner for Eva Event Signup plugin",
+  "type": "project",
+  "license": "proprietary",
+  "require-dev": {
+    "phpunit/phpunit": "^9.6",
+    "wp-phpunit/wp-phpunit": "^6.6"
+  },
+  "scripts": {
+    "test": "phpunit",
+    "test:single": "phpunit --filter"
+  }
+}

@@ -4,6 +4,10 @@
 # Node dependencies
 node_modules/
 
+# PHP test dependencies
+vendor/
+.phpunit.result.cache
+
 # Build artifacts
 eva-event-signup/assets/dist/*.map
 eva-event-signup/eva-event-signup-*.zip
@@ -16,3 +20,7 @@ yarn-error.log*
 # IDE/editor
 .idea/
 .vscode/
+
+# WordPress test temp dirs
+/tmp/wordpress/
+/tmp/wordpress-tests-lib/

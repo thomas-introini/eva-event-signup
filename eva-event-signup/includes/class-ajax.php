@@ -106,6 +106,9 @@ class EVA_Event_Ajax {
 			return $this->error_response( $signup_id->get_error_message(), 500 );
 		}
 
+		$brevo_status  = $newsletter ? 'error' : 'skipped';
+		$brevo_message = $newsletter ? '' : __( 'Consenso newsletter non selezionato.', 'eva-event-signup' );
+
 		if ( $newsletter ) {
 			$brevo_result = $this->brevo->subscribe(
 				$email,
@@ -113,11 +116,32 @@ class EVA_Event_Ajax {
 				! empty( $settings['brevo_double_optin'] )
 			);
 
+			$brevo_status  = $brevo_result['status'];
+			$brevo_message = $brevo_result['message'];
+
 			$this->db->update_brevo_status( $signup_id, $brevo_result['status'], $brevo_result['message'] );
 		}
 
 		$totals    = $this->db->get_totals();
 		$remaining = eva_event_remaining_capacity( $settings['capacity_total'], $totals['participants_sum'] );
+
+		$this->send_admin_notification(
+			array(
+				'signup_id'       => $signup_id,
+				'email'           => $email,
+				'participants'    => $participants,
+				'newsletter'      => $newsletter,
+				'brevo_status'    => $brevo_status,
+				'brevo_message'   => $brevo_message,
+				'user_ip'         => eva_event_get_user_ip(),
+				'user_agent'      => $user_agent,
+				'totals'          => $totals,
+				'remaining'       => $remaining,
+				'capacity_total'  => absint( $settings['capacity_total'] ),
+				'event_title'     => (string) $settings['event_title'],
+				'notify_to_email' => isset( $settings['admin_notification_email'] ) ? (string) $settings['admin_notification_email'] : '',
+			)
+		);
 
 		return rest_ensure_response(
 			array(
@@ -162,5 +186,57 @@ class EVA_Event_Ajax {
 			),
 			$status
 		);
+	}
+
+	private function send_admin_notification( array $context ) {
+		$to = isset( $context['notify_to_email'] ) ? sanitize_email( $context['notify_to_email'] ) : '';
+		if ( empty( $to ) || ! is_email( $to ) ) {
+			return;
+		}
+
+		$site_name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		$subject   = sprintf( __( '[%s] Nuova iscrizione evento', 'eva-event-signup' ), $site_name );
+
+		$remaining_text = __( 'Illimitata', 'eva-event-signup' );
+		if ( isset( $context['remaining'] ) && (int) $context['remaining'] >= 0 ) {
+			$remaining_text = (string) absint( $context['remaining'] );
+		}
+
+		$capacity_text = isset( $context['capacity_total'] ) && absint( $context['capacity_total'] ) > 0 ? (string) absint( $context['capacity_total'] ) : __( 'Illimitata', 'eva-event-signup' );
+
+		$newsletter_text = ! empty( $context['newsletter'] ) ? __( 'Si', 'eva-event-signup' ) : __( 'No', 'eva-event-signup' );
+
+		ob_start();
+		?>
+		<h2><?php echo esc_html__( 'Nuova iscrizione ricevuta', 'eva-event-signup' ); ?></h2>
+		<p><?php echo esc_html__( 'Dettagli inviati dal form', 'eva-event-signup' ); ?></p>
+		<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;border-color:#dddddd;">
+			<tr><th align="left"><?php echo esc_html__( 'ID iscrizione', 'eva-event-signup' ); ?></th><td><?php echo esc_html( (string) absint( $context['signup_id'] ) ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'Evento', 'eva-event-signup' ); ?></th><td><?php echo esc_html( (string) $context['event_title'] ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'Email', 'eva-event-signup' ); ?></th><td><?php echo esc_html( (string) $context['email'] ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'Partecipanti', 'eva-event-signup' ); ?></th><td><?php echo esc_html( (string) absint( $context['participants'] ) ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'Consenso newsletter', 'eva-event-signup' ); ?></th><td><?php echo esc_html( $newsletter_text ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'Stato Brevo', 'eva-event-signup' ); ?></th><td><?php echo esc_html( (string) $context['brevo_status'] ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'Messaggio Brevo', 'eva-event-signup' ); ?></th><td><?php echo esc_html( (string) $context['brevo_message'] ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'IP utente', 'eva-event-signup' ); ?></th><td><?php echo esc_html( (string) $context['user_ip'] ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'User Agent', 'eva-event-signup' ); ?></th><td><?php echo esc_html( (string) $context['user_agent'] ); ?></td></tr>
+		</table>
+
+		<h3><?php echo esc_html__( 'Totali evento', 'eva-event-signup' ); ?></h3>
+		<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;border-color:#dddddd;">
+			<tr><th align="left"><?php echo esc_html__( 'Iscrizioni totali', 'eva-event-signup' ); ?></th><td><?php echo esc_html( (string) absint( $context['totals']['signup_count'] ) ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'Partecipanti totali', 'eva-event-signup' ); ?></th><td><?php echo esc_html( (string) absint( $context['totals']['participants_sum'] ) ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'Capienza configurata', 'eva-event-signup' ); ?></th><td><?php echo esc_html( $capacity_text ); ?></td></tr>
+			<tr><th align="left"><?php echo esc_html__( 'Capienza residua', 'eva-event-signup' ); ?></th><td><?php echo esc_html( $remaining_text ); ?></td></tr>
+		</table>
+		<?php
+		$body = (string) ob_get_clean();
+
+		$headers = array( 'Content-Type: text/html; charset=UTF-8' );
+		$sent    = wp_mail( $to, $subject, $body, $headers );
+
+		if ( ! $sent ) {
+			eva_event_debug_log( array( 'admin_mail_error' => 'wp_mail returned false', 'to' => $to ) );
+		}
 	}
 }

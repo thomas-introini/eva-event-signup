@@ -28,6 +28,7 @@ In **Tools > Eva Event**, configure:
 - Capacity (max total participants)
 - Max participants per submission
 - Event title + short description
+- Admin notification email (receives a summary for each new signup)
 - Brevo API key
 - Brevo List ID
 - Double opt-in toggle
@@ -66,6 +67,44 @@ This command:
 1. Installs dependencies if missing
 2. Builds/minifies frontend JS/CSS into `assets/dist`
 3. Creates `eva-event-signup-{version}.zip` for deployment
+
+## Automated tests
+
+Tests are run from the repository root (one level above `eva-event-signup/`).
+
+### 1) Install test dependencies
+
+```bash
+composer install
+```
+
+### 2) Install WordPress test library/core (first run)
+
+```bash
+./tests/install-wp-tests.sh <db-name> <db-user> <db-pass> [db-host] [wp-version]
+```
+
+Set `WP_TESTS_DIR` if your test library is in a custom location.
+
+### 3) Run full suite
+
+```bash
+vendor/bin/phpunit
+```
+
+### 4) Run a single test file
+
+```bash
+vendor/bin/phpunit tests/integration/SignupEndpointTest.php
+```
+
+### 5) Run a single test method
+
+```bash
+vendor/bin/phpunit --filter test_enforces_capacity_based_on_sum_of_participants
+```
+
+Test dependencies and test files are excluded from the production zip bundle.
 
 ## Shortcode
 
