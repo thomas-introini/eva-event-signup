@@ -77,6 +77,11 @@ class SignupEndpointTest extends EVA_Event_Integration_TestCase {
 
 		$this->assertSame( 200, $first->get_status() );
 
+		$ip = eva_event_get_user_ip();
+		if ( ! empty( $ip ) ) {
+			delete_transient( 'eva_event_rl_ip_' . md5( $ip ) );
+		}
+
 		$second = $this->submit_signup(
 			array(
 				'email'            => 'cap2@example.com',

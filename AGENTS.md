@@ -30,6 +30,20 @@ Operational guide for coding agents working in this repository.
 
 Run commands from `eva-event-signup/` unless specified.
 
+### Local WordPress (Docker Compose)
+
+Run from repository root (`eva-event-signup-plugin/`):
+
+```bash
+cp .env.example .env
+docker compose up -d
+docker compose logs -f wordpress
+docker compose down
+```
+
+- WordPress runs on non-default port `8088` by default (`WP_PORT` in `.env`).
+- MySQL is exposed on `3308` by default for PHPUnit (`WP_DB_PORT` in `.env`).
+
 ### Install/build assets
 
 ```bash
@@ -89,6 +103,14 @@ composer install
 ```bash
 ./tests/install-wp-tests.sh <db-name> <db-user> <db-pass> [db-host] [wp-version]
 ```
+
+Docker-based default example:
+
+```bash
+./tests/install-wp-tests.sh eva_event_wp_test eva_event_user eva_event_pass 127.0.0.1:3308
+```
+
+If `.env` is present, `./tests/install-wp-tests.sh` can run with no arguments and uses Docker defaults.
 
 Set `WP_TESTS_DIR` if needed when running tests.
 

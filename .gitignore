@@ -24,3 +24,5 @@ yarn-error.log*
 # WordPress test temp dirs
 /tmp/wordpress/
 /tmp/wordpress-tests-lib/
+
+.env

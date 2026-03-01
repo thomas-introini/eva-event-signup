@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: eva_event_db
+    command: --default-authentication-plugin=mysql_native_password
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${WP_DB_NAME:-eva_event_wp}
+      MYSQL_USER: ${WP_DB_USER:-eva_event_user}
+      MYSQL_PASSWORD: ${WP_DB_PASSWORD:-eva_event_pass}
+      MYSQL_ROOT_PASSWORD: ${WP_DB_ROOT_PASSWORD:-rootpass}
+    volumes:
+      - eva_event_db_data:/var/lib/mysql
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d
+    ports:
+      - "${WP_DB_PORT:-3308}:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  wordpress:
+    image: wordpress:6.6-php8.2-apache
+    container_name: eva_event_wp
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WP_PORT:-8088}:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${WP_DB_NAME:-eva_event_wp}
+      WORDPRESS_DB_USER: ${WP_DB_USER:-eva_event_user}
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:-eva_event_pass}
+      WORDPRESS_TABLE_PREFIX: wp_
+      WORDPRESS_DEBUG: 1
+    volumes:
+      - eva_event_wp_data:/var/www/html
+      - ./eva-event-signup:/var/www/html/wp-content/plugins/eva-event-signup
+
+volumes:
+  eva_event_db_data:
+  eva_event_wp_data:

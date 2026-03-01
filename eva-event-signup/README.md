@@ -20,6 +20,36 @@ Production-ready WordPress plugin that adds a clean event landing + signup form 
 3. Go to **Tools > Eva Event** to configure settings.
 4. Add shortcode `[eva_event_signup]` to any page/post.
 
+## Local WordPress via Docker
+
+For local manual QA, you can run WordPress + MySQL with Docker Compose on a non-default port.
+
+From repository root:
+
+```bash
+cp .env.example .env
+docker compose up -d
+```
+
+Open:
+
+- WordPress: `http://localhost:8088` (or your `WP_PORT` value)
+- MySQL for tests: `127.0.0.1:3308` (or your `WP_DB_PORT` value)
+
+The plugin source in `eva-event-signup/` is mounted directly into the container at:
+
+- `/var/www/html/wp-content/plugins/eva-event-signup`
+
+Useful commands:
+
+```bash
+docker compose logs -f wordpress
+docker compose down
+docker compose down -v
+```
+
+If the DB volume already existed before adding test DB init scripts, run `docker compose down -v` once to recreate it with the test database.
+
 ## Configuration
 
 In **Tools > Eva Event**, configure:
@@ -82,6 +112,18 @@ composer install
 
 ```bash
 ./tests/install-wp-tests.sh <db-name> <db-user> <db-pass> [db-host] [wp-version]
+```
+
+Docker-based example (recommended for this repository):
+
+```bash
+./tests/install-wp-tests.sh eva_event_wp_test eva_event_user eva_event_pass 127.0.0.1:3308
+```
+
+With `.env` in place, you can also run without arguments (defaults to Docker values):
+
+```bash
+./tests/install-wp-tests.sh
 ```
 
 Set `WP_TESTS_DIR` if your test library is in a custom location.
