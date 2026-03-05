@@ -10,15 +10,18 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
 
 class EVA_Event_Admin {
 	private $db;
+	private $brevo;
 
-	public function __construct( EVA_Event_DB $db ) {
-		$this->db = $db;
+	public function __construct( EVA_Event_DB $db, EVA_Event_Brevo $brevo ) {
+		$this->db    = $db;
+		$this->brevo = $brevo;
 
 		add_action( 'admin_menu', array( $this, 'register_menu' ) );
 		add_action( 'admin_init', array( $this, 'handle_settings_save' ) );
 		add_action( 'admin_post_eva_event_export_csv', array( $this, 'handle_export_csv' ) );
 		add_action( 'admin_post_eva_event_delete_all', array( $this, 'handle_delete_all' ) );
 		add_action( 'admin_post_eva_event_delete_single', array( $this, 'handle_delete_single' ) );
+		add_action( 'admin_post_eva_event_send_reminder', array( $this, 'handle_send_reminder' ) );
 	}
 
 	public function register_menu() {
@@ -83,6 +86,7 @@ class EVA_Event_Admin {
 			$settings['event_description']               = sanitize_textarea_field( $submitted['event_description'] ?? '' );
 			$settings['admin_notification_email']        = $admin_notification_email;
 			$settings['brevo_list_id']                   = absint( $submitted['brevo_list_id'] ?? 0 );
+			$settings['brevo_reminder_template_id']      = absint( $submitted['brevo_reminder_template_id'] ?? 0 );
 			$settings['brevo_double_optin']              = isset( $submitted['brevo_double_optin'] ) ? 1 : 0;
 
 			$api_key = isset( $submitted['brevo_api_key'] ) ? sanitize_text_field( $submitted['brevo_api_key'] ) : '';
@@ -121,6 +125,26 @@ class EVA_Event_Admin {
 
 		if ( isset( $_GET['deleted'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			add_settings_error( 'eva_event', 'deleted_all', __( 'Tutte le iscrizioni sono state eliminate.', 'eva-event-signup' ), 'updated' );
+		}
+
+		if ( isset( $_GET['reminder_sent'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$sent_count    = isset( $_GET['reminder_sent'] ) ? absint( wp_unslash( $_GET['reminder_sent'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$failed_count  = isset( $_GET['reminder_failed'] ) ? absint( wp_unslash( $_GET['reminder_failed'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$skipped_count = isset( $_GET['reminder_skipped'] ) ? absint( wp_unslash( $_GET['reminder_skipped'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+			$message = sprintf(
+				/* translators: 1: sent count, 2: failed count, 3: skipped count. */
+				__( 'Promemoria inviati: %1$d. Falliti: %2$d. Saltati: %3$d.', 'eva-event-signup' ),
+				$sent_count,
+				$failed_count,
+				$skipped_count
+			);
+
+			add_settings_error( 'eva_event', 'reminder_result', $message, $failed_count > 0 ? 'error' : 'updated' );
+		}
+
+		if ( isset( $_GET['reminder_template_missing'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			add_settings_error( 'eva_event', 'reminder_template_missing', __( 'Configura prima il Template ID promemoria Brevo nelle impostazioni.', 'eva-event-signup' ), 'error' );
 		}
 
 		settings_errors( 'eva_event' );
@@ -210,6 +234,13 @@ class EVA_Event_Admin {
 							<td><input id="brevo_list_id" name="brevo_list_id" type="number" min="0" class="small-text" value="<?php echo esc_attr( (string) absint( $settings['brevo_list_id'] ) ); ?>" /></td>
 						</tr>
 						<tr>
+							<th scope="row"><label for="brevo_reminder_template_id"><?php echo esc_html__( 'Template ID promemoria Brevo', 'eva-event-signup' ); ?></label></th>
+							<td>
+								<input id="brevo_reminder_template_id" name="brevo_reminder_template_id" type="number" min="0" class="small-text" value="<?php echo esc_attr( (string) absint( $settings['brevo_reminder_template_id'] ) ); ?>" />
+								<p class="description"><?php echo esc_html__( 'Usato per l\'invio massivo dei promemoria dalla tabella iscrizioni.', 'eva-event-signup' ); ?></p>
+							</td>
+						</tr>
+						<tr>
 							<th scope="row"><?php echo esc_html__( 'Doppio opt-in Brevo', 'eva-event-signup' ); ?></th>
 							<td><label><input type="checkbox" name="brevo_double_optin" value="1" <?php checked( ! empty( $settings['brevo_double_optin'] ) ); ?> /> <?php echo esc_html__( 'Abilita modalita doppio opt-in (limitata dal supporto endpoint).', 'eva-event-signup' ); ?></label></td>
 						</tr>
@@ -232,6 +263,73 @@ class EVA_Event_Admin {
 				<?php $list_table->search_box( __( 'Cerca email', 'eva-event-signup' ), 'eva-event-signup' ); ?>
 				<?php $list_table->display(); ?>
 			</form>
+
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="eva-event-reminder-form" style="margin-top:12px;">
+				<input type="hidden" name="action" value="eva_event_send_reminder" />
+				<?php wp_nonce_field( 'eva_event_send_reminder', 'eva_event_send_reminder_nonce' ); ?>
+				<div id="eva-event-reminder-selected"></div>
+				<button type="button" class="button" id="eva-event-select-all"><?php echo esc_html__( 'Seleziona tutti', 'eva-event-signup' ); ?></button>
+				<button type="button" class="button" id="eva-event-unselect-all"><?php echo esc_html__( 'Deseleziona tutti', 'eva-event-signup' ); ?></button>
+				<button class="button button-primary" type="submit"><?php echo esc_html__( 'Invia promemoria', 'eva-event-signup' ); ?></button>
+			</form>
+
+			<script>
+			(function () {
+				var reminderForm = document.getElementById('eva-event-reminder-form');
+				if (!reminderForm) {
+					return;
+				}
+
+				var selectedContainer = document.getElementById('eva-event-reminder-selected');
+				var selectAllButton = document.getElementById('eva-event-select-all');
+				var unselectAllButton = document.getElementById('eva-event-unselect-all');
+				var getRowCheckboxes = function () {
+					return Array.prototype.slice.call(document.querySelectorAll('input[name="signup_ids[]"]'));
+				};
+
+				if (selectAllButton) {
+					selectAllButton.addEventListener('click', function () {
+						getRowCheckboxes().forEach(function (node) {
+							node.checked = true;
+						});
+					});
+				}
+
+				if (unselectAllButton) {
+					unselectAllButton.addEventListener('click', function () {
+						getRowCheckboxes().forEach(function (node) {
+							node.checked = false;
+						});
+					});
+				}
+
+				reminderForm.addEventListener('submit', function (event) {
+					var selected = getRowCheckboxes().filter(function (node) {
+						return node.checked;
+					});
+
+					if (!selected.length) {
+						event.preventDefault();
+						window.alert('<?php echo esc_js( __( 'Seleziona almeno un\'iscrizione per inviare il promemoria.', 'eva-event-signup' ) ); ?>');
+						return;
+					}
+
+					if (!window.confirm('<?php echo esc_js( __( 'Inviare il promemoria Brevo alle iscrizioni selezionate?', 'eva-event-signup' ) ); ?>')) {
+						event.preventDefault();
+						return;
+					}
+
+					selectedContainer.innerHTML = '';
+					selected.forEach(function (node) {
+						var input = document.createElement('input');
+						input.type = 'hidden';
+						input.name = 'signup_ids[]';
+						input.value = node.value;
+						selectedContainer.appendChild(input);
+					});
+				});
+			})();
+			</script>
 
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Eliminare tutte le iscrizioni? Questa azione non puo essere annullata.', 'eva-event-signup' ) ); ?>');" style="margin-top:16px;">
 				<input type="hidden" name="action" value="eva_event_delete_all" />
@@ -324,6 +422,83 @@ class EVA_Event_Admin {
 		wp_safe_redirect( $redirect );
 		exit;
 	}
+
+	public function handle_send_reminder() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Non autorizzato.', 'eva-event-signup' ) );
+		}
+
+		check_admin_referer( 'eva_event_send_reminder', 'eva_event_send_reminder_nonce' );
+
+		$settings    = eva_event_get_settings();
+		$template_id = absint( $settings['brevo_reminder_template_id'] );
+
+		$signup_ids = isset( $_POST['signup_ids'] ) ? (array) wp_unslash( $_POST['signup_ids'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$signup_ids = array_map( 'absint', $signup_ids );
+		$signup_ids = array_values( array_filter( array_unique( $signup_ids ) ) );
+
+		if ( $template_id < 1 ) {
+			$redirect = add_query_arg(
+				array(
+					'page'                     => 'eva-event-signup',
+					'reminder_template_missing' => 1,
+				),
+				admin_url( 'tools.php' )
+			);
+
+			wp_safe_redirect( $redirect );
+			exit;
+		}
+
+		$sent_count    = 0;
+		$failed_count  = 0;
+		$skipped_count = 0;
+
+		if ( $template_id > 0 && ! empty( $signup_ids ) ) {
+			$rows = $this->db->get_signups_by_ids( $signup_ids );
+
+			$emails = array();
+			foreach ( $rows as $row ) {
+				$email = eva_event_normalize_email( (string) $row['email'] );
+				if ( empty( $email ) || ! is_email( $email ) ) {
+					++$skipped_count;
+					continue;
+				}
+
+				$emails[ $email ] = true;
+			}
+
+			foreach ( array_keys( $emails ) as $email ) {
+				$result = $this->brevo->send_template_email(
+					$email,
+					$template_id,
+					array(
+						'email'       => $email,
+						'event_title' => (string) $settings['event_title'],
+					)
+				);
+
+				if ( ! empty( $result['ok'] ) ) {
+					++$sent_count;
+				} else {
+					++$failed_count;
+				}
+			}
+		}
+
+		$redirect = add_query_arg(
+			array(
+				'page'             => 'eva-event-signup',
+				'reminder_sent'    => $sent_count,
+				'reminder_failed'  => $failed_count,
+				'reminder_skipped' => $skipped_count,
+			),
+			admin_url( 'tools.php' )
+		);
+
+		wp_safe_redirect( $redirect );
+		exit;
+	}
 }
 
 class EVA_Event_Signups_List_Table extends WP_List_Table {
@@ -343,6 +518,7 @@ class EVA_Event_Signups_List_Table extends WP_List_Table {
 
 	public function get_columns() {
 		return array(
+			'cb'               => '<input type="checkbox" />',
 			'id'               => __( 'ID', 'eva-event-signup' ),
 			'created_at'       => __( 'Data', 'eva-event-signup' ),
 			'email'            => __( 'Email', 'eva-event-signup' ),
@@ -458,5 +634,12 @@ class EVA_Event_Signups_List_Table extends WP_List_Table {
 		);
 
 		return esc_html( (string) $item['email'] ) . $this->row_actions( $actions );
+	}
+
+	public function column_cb( $item ) {
+		return sprintf(
+			'<input type="checkbox" name="signup_ids[]" value="%d" />',
+			absint( $item['id'] )
+		);
 	}
 }

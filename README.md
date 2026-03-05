@@ -12,6 +12,7 @@ Production-ready WordPress plugin that adds a clean event landing + signup form 
 - Newsletter opt-in checkbox (unchecked by default)
 - Brevo API integration (server-side only; API key never exposed)
 - Admin dashboard with totals, list table, CSV export, and delete-all action
+- Manual reminder send from admin to selected newsletter subscribers via Brevo template
 - Lightweight frontend assets loaded only when shortcode is rendered
 
 ## Installation
@@ -62,6 +63,7 @@ In **Tools > Eva Event**, configure:
 - Admin notification email (receives a summary for each new signup)
 - Brevo API key
 - Brevo List ID
+- Brevo Reminder Template ID (for manual reminder sends from admin)
 - Double opt-in toggle
 
 You can also use the **Etichette frontend** tab to customize all main landing/form labels without editing code.

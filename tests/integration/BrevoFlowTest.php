@@ -72,6 +72,26 @@ class BrevoFlowTest extends EVA_Event_Integration_TestCase {
 		$this->assertSame( 'error', $rows[0]['brevo_status'] );
 	}
 
+	public function test_send_template_email_returns_success_for_transactional_endpoint() {
+		eva_event_update_brevo_api_key( 'test-api-key' );
+
+		$brevo = new EVA_Event_Brevo();
+
+		add_filter( 'pre_http_request', array( $this, 'mock_success_transactional_response' ), 10, 3 );
+
+		$result = $brevo->send_template_email(
+			'reminder@example.com',
+			44,
+			array(
+				'event_title' => 'Open Day',
+			)
+		);
+
+		remove_filter( 'pre_http_request', array( $this, 'mock_success_transactional_response' ), 10 );
+
+		$this->assertTrue( $result['ok'] );
+	}
+
 	public function mock_success_brevo_response( $preempt, $args, $url ) {
 		if ( false === strpos( $url, 'api.brevo.com/v3/contacts' ) ) {
 			return $preempt;
@@ -108,6 +128,21 @@ class BrevoFlowTest extends EVA_Event_Integration_TestCase {
 		}
 
 		return new WP_Error( 'http_request_failed', 'Connection timed out' );
+	}
+
+	public function mock_success_transactional_response( $preempt, $args, $url ) {
+		if ( false === strpos( $url, 'api.brevo.com/v3/smtp/email' ) ) {
+			return $preempt;
+		}
+
+		return array(
+			'headers'  => array(),
+			'body'     => wp_json_encode( array( 'messageId' => '<1@test>' ) ),
+			'response' => array(
+				'code'    => 201,
+				'message' => 'Created',
+			),
+		);
 	}
 
 	private function configure_brevo_settings() {

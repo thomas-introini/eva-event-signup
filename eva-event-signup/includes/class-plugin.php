@@ -38,7 +38,7 @@ class EVA_Event_Plugin {
 
 		if ( is_admin() ) {
 			require_once EVA_EVENT_SIGNUP_PATH . 'includes/class-admin.php';
-			new EVA_Event_Admin( $db );
+			new EVA_Event_Admin( $db, $brevo );
 		}
 	}
 

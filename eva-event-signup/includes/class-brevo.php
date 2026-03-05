@@ -5,6 +5,78 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class EVA_Event_Brevo {
+	public function send_template_email( $email, $template_id, array $params = array() ) {
+		$api_key     = eva_event_get_brevo_api_key();
+		$email       = eva_event_normalize_email( $email );
+		$template_id = absint( $template_id );
+
+		if ( empty( $api_key ) || empty( $email ) || ! is_email( $email ) || $template_id < 1 ) {
+			return array(
+				'ok'      => false,
+				'message' => __( 'Template promemoria Brevo non configurato.', 'eva-event-signup' ),
+			);
+		}
+
+		$endpoint = apply_filters( 'eva_event_brevo_transactional_endpoint', 'https://api.brevo.com/v3/smtp/email' );
+		$payload  = array(
+			'to'         => array(
+				array(
+					'email' => $email,
+				),
+			),
+			'templateId' => $template_id,
+		);
+
+		if ( ! empty( $params ) ) {
+			$payload['params'] = $params;
+		}
+
+		$response = wp_remote_post(
+			$endpoint,
+			array(
+				'timeout' => 12,
+				'headers' => array(
+					'accept'       => 'application/json',
+					'content-type' => 'application/json',
+					'api-key'      => $api_key,
+				),
+				'body'    => wp_json_encode( $payload ),
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			eva_event_debug_log( array( 'brevo_transactional_error' => $response->get_error_message() ) );
+			return array(
+				'ok'      => false,
+				'message' => $response->get_error_message(),
+			);
+		}
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		$body = wp_remote_retrieve_body( $response );
+		$data = json_decode( $body, true );
+
+		if ( in_array( $code, array( 200, 201, 202, 204 ), true ) ) {
+			return array(
+				'ok'      => true,
+				'message' => __( 'Promemoria inviato.', 'eva-event-signup' ),
+			);
+		}
+
+		$message = isset( $data['message'] ) ? (string) $data['message'] : __( 'Errore invio promemoria Brevo.', 'eva-event-signup' );
+		eva_event_debug_log(
+			array(
+				'brevo_transactional_http_code' => $code,
+				'brevo_transactional_body'      => $data,
+			)
+		);
+
+		return array(
+			'ok'      => false,
+			'message' => $message,
+		);
+	}
+
 	public function subscribe( $email, $list_id, $double_optin = false ) {
 		$api_key = eva_event_get_brevo_api_key();
 		$email   = eva_event_normalize_email( $email );

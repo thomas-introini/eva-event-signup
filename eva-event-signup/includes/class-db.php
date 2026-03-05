@@ -156,6 +156,22 @@ class EVA_Event_DB {
 		return $wpdb->get_results( $wpdb->prepare( $sql, $where['params'] ), ARRAY_A );
 	}
 
+	public function get_signups_by_ids( array $ids ) {
+		global $wpdb;
+
+		$ids = array_map( 'absint', $ids );
+		$ids = array_values( array_filter( array_unique( $ids ) ) );
+
+		if ( empty( $ids ) ) {
+			return array();
+		}
+
+		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$sql          = 'SELECT * FROM ' . self::table_name() . " WHERE id IN ({$placeholders}) ORDER BY created_at DESC";
+
+		return $wpdb->get_results( $wpdb->prepare( $sql, $ids ), ARRAY_A );
+	}
+
 	public function delete_all() {
 		global $wpdb;
 		$wpdb->query( 'DELETE FROM ' . self::table_name() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared

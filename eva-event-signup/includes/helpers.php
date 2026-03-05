@@ -36,6 +36,7 @@ function eva_event_default_settings() {
 		'label_submit'                    => 'Prenota il mio posto',
 		'label_submit_full'               => 'Avvisami del prossimo evento',
 		'brevo_list_id'                   => 0,
+		'brevo_reminder_template_id'      => 0,
 		'brevo_double_optin'              => 0,
 	);
 }
