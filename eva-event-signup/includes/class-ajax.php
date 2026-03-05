@@ -27,15 +27,6 @@ class EVA_Event_Ajax {
 	}
 
 	public function handle_signup( WP_REST_Request $request ) {
-		$nonce = $request->get_header( 'x-wp-nonce' );
-		if ( empty( $nonce ) ) {
-			$nonce = $request->get_param( '_wpnonce' );
-		}
-
-		if ( empty( $nonce ) || ! wp_verify_nonce( (string) $nonce, 'wp_rest' ) ) {
-			return $this->error_response( __( 'Controllo di sicurezza non riuscito. Aggiorna la pagina e riprova.', 'eva-event-signup' ), 403 );
-		}
-
 		$honeypot = sanitize_text_field( (string) $request->get_param( 'website' ) );
 		if ( ! empty( $honeypot ) ) {
 			return $this->error_response( __( 'Invio bloccato.', 'eva-event-signup' ), 400 );
@@ -53,11 +44,21 @@ class EVA_Event_Ajax {
 			return $this->error_response( __( 'Inserisci un indirizzo email valido.', 'eva-event-signup' ), 422 );
 		}
 
-		if ( $participants < 1 ) {
+		$settings = eva_event_get_settings();
+		$totals   = $this->db->get_totals();
+		$current_people = absint( $totals['participants_sum'] );
+		$capacity_total = absint( $settings['capacity_total'] );
+		$is_event_full  = $capacity_total > 0 && $current_people >= $capacity_total;
+		$is_newsletter_only = 0 === $participants;
+
+		if ( $is_event_full && $is_newsletter_only && ! $newsletter ) {
+			return $this->error_response( __( 'L\'evento e al completo. Seleziona il consenso newsletter per ricevere il prossimo invito.', 'eva-event-signup' ), 422 );
+		}
+
+		if ( $participants < 1 && ! ( $is_event_full && $is_newsletter_only && $newsletter ) ) {
 			return $this->error_response( __( 'I partecipanti devono essere almeno 1.', 'eva-event-signup' ), 422 );
 		}
 
-		$settings = eva_event_get_settings();
 		$max      = max( 1, absint( $settings['max_participants_per_submission'] ) );
 
 		if ( $participants > $max ) {
@@ -74,11 +75,7 @@ class EVA_Event_Ajax {
 			return $this->error_response( $rate_limit_message, 429 );
 		}
 
-		$totals         = $this->db->get_totals();
-		$current_people = absint( $totals['participants_sum'] );
-		$capacity_total = absint( $settings['capacity_total'] );
-
-		if ( $capacity_total > 0 && ( $current_people + $participants ) > $capacity_total ) {
+		if ( $capacity_total > 0 && ! $is_newsletter_only && ( $current_people + $participants ) > $capacity_total ) {
 			$remaining = eva_event_remaining_capacity( $capacity_total, $current_people );
 			if ( 0 === $remaining ) {
 				return $this->error_response( __( 'La capienza dell\'evento e stata raggiunta. Grazie per l\'interesse.', 'eva-event-signup' ), 409 );
@@ -143,10 +140,14 @@ class EVA_Event_Ajax {
 			)
 		);
 
+		$success_message = $is_event_full && $is_newsletter_only
+			? __( 'Grazie! Ti avviseremo del prossimo evento.', 'eva-event-signup' )
+			: __( 'Grazie! Il tuo posto e confermato.', 'eva-event-signup' );
+
 		return rest_ensure_response(
 			array(
 				'ok'      => true,
-				'message' => __( 'Grazie! Il tuo posto e confermato.', 'eva-event-signup' ),
+				'message' => $success_message,
 				'totals'  => array(
 					'signups'            => (int) $totals['signup_count'],
 					'participants'       => (int) $totals['participants_sum'],

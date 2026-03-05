@@ -95,6 +95,83 @@ class SignupEndpointTest extends EVA_Event_Integration_TestCase {
 		$this->assertFalse( $second->get_data()['ok'] );
 	}
 
+	public function test_allows_newsletter_only_signup_when_event_is_full() {
+		$settings                   = eva_event_get_settings();
+		$settings['capacity_total'] = 1;
+		eva_event_update_settings( $settings );
+
+		$first = $this->submit_signup(
+			array(
+				'email'            => 'full1@example.com',
+				'participants'     => 1,
+				'newsletter_optin' => false,
+				'website'          => '',
+			)
+		);
+
+		$this->assertSame( 200, $first->get_status() );
+
+		$ip = eva_event_get_user_ip();
+		if ( ! empty( $ip ) ) {
+			delete_transient( 'eva_event_rl_ip_' . md5( $ip ) );
+		}
+
+		$second = $this->submit_signup(
+			array(
+				'email'            => 'waitlist@example.com',
+				'participants'     => 0,
+				'newsletter_optin' => true,
+				'website'          => '',
+			)
+		);
+
+		$this->assertSame( 200, $second->get_status() );
+		$this->assertTrue( $second->get_data()['ok'] );
+		$this->assertSame( 'Grazie! Ti avviseremo del prossimo evento.', $second->get_data()['message'] );
+
+		$db            = new EVA_Event_DB();
+		$all_rows      = $db->get_all_signups();
+		$waitlist_rows = $db->get_all_signups( array( 'email' => 'waitlist@example.com' ) );
+
+		$this->assertCount( 2, $all_rows );
+		$this->assertCount( 1, $waitlist_rows );
+		$this->assertSame( 0, (int) $waitlist_rows[0]['participants'] );
+	}
+
+	public function test_requires_newsletter_optin_for_newsletter_only_signup_when_full() {
+		$settings                   = eva_event_get_settings();
+		$settings['capacity_total'] = 1;
+		eva_event_update_settings( $settings );
+
+		$first = $this->submit_signup(
+			array(
+				'email'            => 'full2@example.com',
+				'participants'     => 1,
+				'newsletter_optin' => false,
+				'website'          => '',
+			)
+		);
+
+		$this->assertSame( 200, $first->get_status() );
+
+		$ip = eva_event_get_user_ip();
+		if ( ! empty( $ip ) ) {
+			delete_transient( 'eva_event_rl_ip_' . md5( $ip ) );
+		}
+
+		$second = $this->submit_signup(
+			array(
+				'email'            => 'no-news@example.com',
+				'participants'     => 0,
+				'newsletter_optin' => false,
+				'website'          => '',
+			)
+		);
+
+		$this->assertSame( 422, $second->get_status() );
+		$this->assertFalse( $second->get_data()['ok'] );
+	}
+
 	public function test_honeypot_blocks_submission() {
 		$response = $this->submit_signup(
 			array(

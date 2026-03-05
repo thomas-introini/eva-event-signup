@@ -62,6 +62,7 @@ class EVA_Event_Admin {
 				'label_newsletter',
 				'label_website',
 				'label_submit',
+				'label_submit_full',
 			);
 
 			foreach ( $label_keys as $label_key ) {
@@ -162,6 +163,7 @@ class EVA_Event_Admin {
 						<tr><th scope="row"><label for="label_newsletter"><?php echo esc_html__( 'Label newsletter', 'eva-event-signup' ); ?></label></th><td><textarea id="label_newsletter" name="label_newsletter" rows="2" class="large-text"><?php echo esc_textarea( (string) $settings['label_newsletter'] ); ?></textarea></td></tr>
 						<tr><th scope="row"><label for="label_website"><?php echo esc_html__( 'Label honeypot', 'eva-event-signup' ); ?></label></th><td><input id="label_website" name="label_website" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['label_website'] ); ?>" /></td></tr>
 						<tr><th scope="row"><label for="label_submit"><?php echo esc_html__( 'Label pulsante invio', 'eva-event-signup' ); ?></label></th><td><input id="label_submit" name="label_submit" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['label_submit'] ); ?>" /></td></tr>
+						<tr><th scope="row"><label for="label_submit_full"><?php echo esc_html__( 'Label pulsante quando completo', 'eva-event-signup' ); ?></label></th><td><input id="label_submit_full" name="label_submit_full" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['label_submit_full'] ); ?>" /></td></tr>
 					</table>
 					<p>
 						<button class="button button-primary" type="submit" name="eva_event_settings_submit" value="1"><?php echo esc_html__( 'Salva etichette', 'eva-event-signup' ); ?></button>

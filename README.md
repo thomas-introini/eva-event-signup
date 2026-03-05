@@ -7,6 +7,7 @@ Production-ready WordPress plugin that adds a clean event landing + signup form 
 - Shortcode: `[eva_event_signup]`
 - Server-side validation and sanitization
 - Capacity enforcement by total participants
+- When capacity is full, form switches to newsletter-only mode
 - Admin stop switch to pause submissions instantly
 - Newsletter opt-in checkbox (unchecked by default)
 - Brevo API integration (server-side only; API key never exposed)
@@ -73,6 +74,8 @@ Default event copy is configured for **Eva Caffè Roastery Open Day**.
 2. Generate an API key in Brevo account settings.
 3. Paste API key + list ID in plugin settings.
 4. Keep newsletter checkbox optional; event signup works without opt-in.
+
+When event capacity is reached, the participant field is hidden and the submit button switches to a newsletter CTA, so users can leave their email to be notified about the next event.
 
 ### Double opt-in note
 

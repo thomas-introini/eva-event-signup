@@ -34,6 +34,7 @@ function eva_event_default_settings() {
 		'label_newsletter'                => 'Si, desidero ricevere aggiornamenti sul caffe e inviti ai prossimi eventi.',
 		'label_website'                   => 'Sito web',
 		'label_submit'                    => 'Prenota il mio posto',
+		'label_submit_full'               => 'Avvisami del prossimo evento',
 		'brevo_list_id'                   => 0,
 		'brevo_double_optin'              => 0,
 	);

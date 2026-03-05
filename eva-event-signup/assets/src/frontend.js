@@ -18,9 +18,12 @@
       if (submit) submit.disabled = true;
       setFeedback(feedback, "", true);
 
+      var participantsInput = form.querySelector('[name="participants"]');
+      var participantsValue = participantsInput ? participantsInput.value : 0;
+
       var payload = {
         email: (form.querySelector('[name="email"]') || {}).value || "",
-        participants: (form.querySelector('[name="participants"]') || {}).value || 1,
+        participants: participantsValue,
         newsletter_optin: !!((form.querySelector('[name="newsletter_optin"]') || {}).checked),
         website: (form.querySelector('[name="website"]') || {}).value || "",
       };
@@ -31,7 +34,6 @@
           credentials: "same-origin",
           headers: {
             "Content-Type": "application/json",
-            "X-WP-Nonce": window.EVAEventSignup.nonce,
           },
           body: JSON.stringify(payload),
         })
@@ -44,8 +46,9 @@
           setFeedback(feedback, result.message || "Richiesta completata.", !!result.ok);
           if (result.ok) {
             form.reset();
-            var participantsInput = form.querySelector('[name="participants"]');
-            if (participantsInput) participantsInput.value = 1;
+            if (participantsInput && participantsInput.type !== "hidden") {
+              participantsInput.value = 1;
+            }
           }
         })
         .catch(function () {

@@ -15,6 +15,9 @@ class EVA_Event_Shortcode {
 
 	public function render() {
 		$settings = eva_event_get_settings();
+		$totals   = $this->db->get_totals();
+		$remaining_capacity = eva_event_remaining_capacity( $settings['capacity_total'], $totals['participants_sum'] );
+		$is_event_full      = absint( $settings['capacity_total'] ) > 0 && 0 === $remaining_capacity;
 		$this->enqueue_assets();
 
 		$title       = ! empty( $settings['event_title'] ) ? $settings['event_title'] : __( 'Open Day Torrefazione Eva Caffe', 'eva-event-signup' );
@@ -29,6 +32,7 @@ class EVA_Event_Shortcode {
 		$label_newsletter          = eva_event_label( 'label_newsletter', __( 'Si, desidero ricevere aggiornamenti sul caffe e inviti ai prossimi eventi.', 'eva-event-signup' ) );
 		$label_website             = eva_event_label( 'label_website', __( 'Sito web', 'eva-event-signup' ) );
 		$label_submit              = eva_event_label( 'label_submit', __( 'Prenota il mio posto', 'eva-event-signup' ) );
+		$label_submit_full         = eva_event_label( 'label_submit_full', __( 'Avvisami del prossimo evento', 'eva-event-signup' ) );
 
 		ob_start();
 		?>
@@ -51,10 +55,14 @@ class EVA_Event_Shortcode {
 						<input id="eva-email" name="email" type="email" required autocomplete="email" />
 					</div>
 
-					<div class="eva-field">
-						<label for="eva-participants"><?php echo esc_html( $label_participants ); ?></label>
-						<input id="eva-participants" name="participants" type="number" required min="1" max="<?php echo esc_attr( absint( $settings['max_participants_per_submission'] ) ); ?>" value="1" />
-					</div>
+					<?php if ( ! $is_event_full ) : ?>
+						<div class="eva-field">
+							<label for="eva-participants"><?php echo esc_html( $label_participants ); ?></label>
+							<input id="eva-participants" name="participants" type="number" required min="1" max="<?php echo esc_attr( absint( $settings['max_participants_per_submission'] ) ); ?>" value="1" />
+						</div>
+					<?php else : ?>
+						<input name="participants" type="hidden" value="0" />
+					<?php endif; ?>
 
 					<div class="eva-field eva-field--checkbox">
 						<input id="eva-newsletter" name="newsletter_optin" type="checkbox" value="1" />
@@ -66,7 +74,7 @@ class EVA_Event_Shortcode {
 						<input id="eva-website" name="website" type="text" tabindex="-1" autocomplete="off" />
 					</div>
 
-					<button type="submit" class="eva-event__submit"><?php echo esc_html( $label_submit ); ?></button>
+					<button type="submit" class="eva-event__submit"><?php echo esc_html( $is_event_full ? $label_submit_full : $label_submit ); ?></button>
 					<p class="eva-event__feedback" id="eva-event-feedback" role="status" aria-live="polite"></p>
 				</form>
 
@@ -107,7 +115,6 @@ class EVA_Event_Shortcode {
 			'EVAEventSignup',
 			array(
 				'restUrl' => esc_url_raw( rest_url( 'eva-event/v1/signup' ) ),
-				'nonce'   => wp_create_nonce( 'wp_rest' ),
 			)
 		);
 
