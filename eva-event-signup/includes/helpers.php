@@ -32,6 +32,7 @@ function eva_event_default_settings() {
 		'label_email'                     => 'Email',
 		'label_participants'              => 'Numero di partecipanti',
 		'label_newsletter'                => 'Si, desidero ricevere aggiornamenti sul caffe e inviti ai prossimi eventi.',
+		'label_event_full_notice'         => 'L\'evento attuale e al completo. Lascia la tua email e seleziona il consenso newsletter per ricevere aggiornamenti sui prossimi eventi.',
 		'label_website'                   => 'Sito web',
 		'label_submit'                    => 'Prenota il mio posto',
 		'label_submit_full'               => 'Avvisami del prossimo evento',

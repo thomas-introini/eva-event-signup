@@ -6,19 +6,64 @@
     node.classList.add(ok ? "is-success" : "is-error");
   }
 
+  function isEmailValid(emailInput) {
+    if (!emailInput) return false;
+    if (!emailInput.value || !emailInput.value.trim()) return false;
+    return emailInput.checkValidity();
+  }
+
+  function isParticipantsValid(participantsInput) {
+    if (!participantsInput) return false;
+    if (participantsInput.type === "hidden") return true;
+    if (!participantsInput.value || !participantsInput.value.trim()) return false;
+    return participantsInput.checkValidity();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     var form = document.getElementById("eva-event-signup-form");
     if (!form || !window.EVAEventSignup) return;
 
     var submit = form.querySelector('button[type="submit"]');
     var feedback = document.getElementById("eva-event-feedback");
+    var emailInput = form.querySelector('[name="email"]');
+    var participantsInput = form.querySelector('[name="participants"]');
+    var newsletterInput = form.querySelector('[name="newsletter_optin"]');
+    var isSubmitting = false;
+
+    function isFormSubmittable() {
+      if (!isEmailValid(emailInput)) return false;
+      if (participantsInput && participantsInput.type !== "hidden") {
+        return isParticipantsValid(participantsInput);
+      }
+      return !!(newsletterInput && newsletterInput.checked);
+    }
+
+    function updateSubmitState() {
+      if (!submit) return;
+      if (isSubmitting) {
+        submit.disabled = true;
+        return;
+      }
+      submit.disabled = !isFormSubmittable();
+    }
+
+    if (submit) submit.disabled = true;
+    updateSubmitState();
+
+    form.addEventListener("input", updateSubmitState);
+    form.addEventListener("change", updateSubmitState);
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
+      if (isSubmitting || !isFormSubmittable()) {
+        updateSubmitState();
+        return;
+      }
 
-      if (submit) submit.disabled = true;
+      isSubmitting = true;
+      updateSubmitState();
       setFeedback(feedback, "", true);
 
-      var participantsInput = form.querySelector('[name="participants"]');
       var participantsValue = participantsInput ? participantsInput.value : 0;
 
       var payload = {
@@ -55,7 +100,8 @@
           setFeedback(feedback, "Errore di rete. Riprova.", false);
         })
         .finally(function () {
-          if (submit) submit.disabled = false;
+          isSubmitting = false;
+          updateSubmitState();
         });
     });
   });

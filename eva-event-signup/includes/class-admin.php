@@ -63,6 +63,7 @@ class EVA_Event_Admin {
 				'label_email',
 				'label_participants',
 				'label_newsletter',
+				'label_event_full_notice',
 				'label_website',
 				'label_submit',
 				'label_submit_full',
@@ -185,6 +186,7 @@ class EVA_Event_Admin {
 						<tr><th scope="row"><label for="label_email"><?php echo esc_html__( 'Label email', 'eva-event-signup' ); ?></label></th><td><input id="label_email" name="label_email" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['label_email'] ); ?>" /></td></tr>
 						<tr><th scope="row"><label for="label_participants"><?php echo esc_html__( 'Label partecipanti', 'eva-event-signup' ); ?></label></th><td><input id="label_participants" name="label_participants" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['label_participants'] ); ?>" /></td></tr>
 						<tr><th scope="row"><label for="label_newsletter"><?php echo esc_html__( 'Label newsletter', 'eva-event-signup' ); ?></label></th><td><textarea id="label_newsletter" name="label_newsletter" rows="2" class="large-text"><?php echo esc_textarea( (string) $settings['label_newsletter'] ); ?></textarea></td></tr>
+						<tr><th scope="row"><label for="label_event_full_notice"><?php echo esc_html__( 'Messaggio evento completo', 'eva-event-signup' ); ?></label></th><td><textarea id="label_event_full_notice" name="label_event_full_notice" rows="2" class="large-text"><?php echo esc_textarea( (string) $settings['label_event_full_notice'] ); ?></textarea></td></tr>
 						<tr><th scope="row"><label for="label_website"><?php echo esc_html__( 'Label honeypot', 'eva-event-signup' ); ?></label></th><td><input id="label_website" name="label_website" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['label_website'] ); ?>" /></td></tr>
 						<tr><th scope="row"><label for="label_submit"><?php echo esc_html__( 'Label pulsante invio', 'eva-event-signup' ); ?></label></th><td><input id="label_submit" name="label_submit" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['label_submit'] ); ?>" /></td></tr>
 						<tr><th scope="row"><label for="label_submit_full"><?php echo esc_html__( 'Label pulsante quando completo', 'eva-event-signup' ); ?></label></th><td><input id="label_submit_full" name="label_submit_full" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['label_submit_full'] ); ?>" /></td></tr>

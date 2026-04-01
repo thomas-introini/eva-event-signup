@@ -30,6 +30,7 @@ class EVA_Event_Shortcode {
 		$label_email               = eva_event_label( 'label_email', __( 'Email', 'eva-event-signup' ) );
 		$label_participants        = eva_event_label( 'label_participants', __( 'Numero di partecipanti', 'eva-event-signup' ) );
 		$label_newsletter          = eva_event_label( 'label_newsletter', __( 'Si, desidero ricevere aggiornamenti sul caffe e inviti ai prossimi eventi.', 'eva-event-signup' ) );
+		$label_event_full_notice   = eva_event_label( 'label_event_full_notice', __( 'L\'evento attuale e al completo. Lascia la tua email e seleziona il consenso newsletter per ricevere aggiornamenti sui prossimi eventi.', 'eva-event-signup' ) );
 		$label_website             = eva_event_label( 'label_website', __( 'Sito web', 'eva-event-signup' ) );
 		$label_submit              = eva_event_label( 'label_submit', __( 'Prenota il mio posto', 'eva-event-signup' ) );
 		$label_submit_full         = eva_event_label( 'label_submit_full', __( 'Avvisami del prossimo evento', 'eva-event-signup' ) );
@@ -50,6 +51,10 @@ class EVA_Event_Shortcode {
 
 			<div class="eva-event__card">
 				<form class="eva-event__form" id="eva-event-signup-form" novalidate>
+					<?php if ( $is_event_full ) : ?>
+						<p class="eva-event__full-notice"><?php echo esc_html( $label_event_full_notice ); ?></p>
+					<?php endif; ?>
+
 					<div class="eva-field">
 						<label for="eva-email"><?php echo esc_html( $label_email ); ?></label>
 						<input id="eva-email" name="email" type="email" required autocomplete="email" />
@@ -65,7 +70,7 @@ class EVA_Event_Shortcode {
 					<?php endif; ?>
 
 					<div class="eva-field eva-field--checkbox">
-						<input id="eva-newsletter" name="newsletter_optin" type="checkbox" value="1" />
+						<input id="eva-newsletter" name="newsletter_optin" type="checkbox" value="1" <?php checked( $is_event_full ); ?> <?php if ( $is_event_full ) : ?>required<?php endif; ?> />
 						<label for="eva-newsletter"><?php echo esc_html( $label_newsletter ); ?></label>
 					</div>
 

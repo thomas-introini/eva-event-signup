@@ -77,7 +77,7 @@ Default event copy is configured for **Eva Caffè Roastery Open Day**.
 3. Paste API key + list ID in plugin settings.
 4. Keep newsletter checkbox optional; event signup works without opt-in.
 
-When event capacity is reached, the participant field is hidden and the submit button switches to a newsletter CTA, so users can leave their email to be notified about the next event.
+When event capacity is reached, the participant field is hidden, a dedicated "event complete" message is shown, and the submit button switches to a newsletter CTA so users can leave their email to be notified about the next event.
 
 ### Double opt-in note
 
@@ -85,7 +85,8 @@ Brevo double opt-in usually requires the dedicated confirmation endpoint and ema
 
 ## GDPR note
 
-- Newsletter consent checkbox is **not pre-checked**.
+- Newsletter consent checkbox is **not pre-checked** during normal signup.
+- In full-capacity mode the newsletter checkbox is pre-checked and required, because the flow becomes "newsletter updates only".
 - Event signup is separate and does not require marketing consent.
 - Store and use submitted data according to your privacy policy and local requirements.
 
